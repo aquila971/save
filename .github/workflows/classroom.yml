@@ -1,0 +1,42 @@
+name: Autograding Tests
+'on':
+- push
+- repository_dispatch
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  run-autograding-tests:
+    permissions: write-all
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+#    container:
+#      image: ghcr.io/inuos-s26/courseenv:latest
+#      options: "--entrypoint /bin/bash"
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        path: submission
+
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        repository: INUOS-s26/grader
+        token: ${{ secrets.GR_TOKEN }}
+        path: oslab
+
+    - name: Run autograder
+      run: |
+        cd oslab
+        bash grade_lab1.sh
+        SCORE=$(cat results.json | jq ".score")
+        echo "::notice title=Autograding complete::Points $SCORE/10"
+        echo "::notice title=Autograding report::{\"totalPoints\":$SCORE,\"maxPoints\":10}"
+
+    - name: Post Test Report as Commit Comment
+      uses: peter-evans/commit-comment@v4
+      with:
+        body-path: oslab/results.json
+
