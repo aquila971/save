@@ -4,11 +4,11 @@
  * in the assignment handout.
  */
 
-// StudentID: 9DigitStudentID
+// StudentID: 202201544
 
 #include "tsh.h"
 #include <sys/types.h>
-
+#include <errno.h>
 /* This function returns one line from input_fd
  *
  * buf is populated with the contents, including the newline, and
@@ -205,6 +205,108 @@ int parse_line(char *inbuf, size_t length,
                char **outfile) {
 
   // Lab 1: Your code here
+  int stage = 0, argc = 0;
+  char *p = inbuf;
 
+  *infile = NULL;
+  *outfile = NULL;
+
+  for(int i = 0; i< MAX_PIPELINE;i++){
+    for(int j = 0; j< MAX_ARGS; j++){
+      commands[i][j] = NULL;
+    }
+  }
+
+  while(*p){
+    while(*p == ' ' || *p == '\t' || *p == '\n'){
+      *p = '\0';
+      p++;
+    }
+
+    if(*p == '\0' || *p == '#'){
+      break;
+    }
+
+    if (*p == '|'){
+      *p = '\0';
+      commands[stage][argc] = NULL;
+      stage++;
+      if(stage >=MAX_PIPELINE -1) return -E2BIG;
+      argc = 0;
+      p++;
+      continue;
+    }
+
+    if(*p == '<' || *p == '>'){
+      char redir = *p;
+      *p = '\0';
+      p++;
+
+      while(*p == ' ' || *p == '\t' || *p == '\n'){
+        *p = '\0';
+        p++;
+      }
+
+      if(*p == '\0' || *p == '#' || *p == '|' || *p == '<' || *p == '>')
+        return -EINVAL;
+
+      char *fname = p;
+
+      while (*p&&*p != ' ' && *p != '\t' && *p != '\n' && *p != '|' && 
+*p !='<' && *p != '>' && *p != '#'){
+        p++;
+      }
+
+      if(*p == '#') {
+        *p = '\0';
+      }
+      else if (*p != '\0'){
+        char saved = *p;
+        *p = '\0';
+        if(saved =='|' || saved == '<'|| saved == '>'){
+          }
+        else{
+          p++;
+        }
+      }
+
+      if(redir =='<')
+        *infile =fname;
+      else
+        *outfile = fname;
+
+      continue;
+    }
+
+    if(argc>=MAX_ARGS -1) return -E2BIG;
+    commands[stage][argc++] = p;
+
+    while(*p && *p != ' ' && *p != '\t' && *p != '\n' && *p != '|' &&
+ *p != '<' && *p != '>' && *p != '#'){
+      p++;
+    }
+
+    if(*p == '#'){
+      *p = '\0';
+      break;
+    }
+
+    if(*p == '|' || *p == '<' || *p == '>'){
+      continue;
+    }
+
+    if(*p != '\0'){
+      *p = '\0';
+      p++;
+    }
+  }
+  if(argc == 0 && stage == 0){
+    commands[0][0] = NULL;
+    return 0;
+  }
+
+  commands[stage][argc] = NULL;
+  commands[stage+1][0] = NULL;
+  return stage+1;
   return -ENOSYS;
 }

@@ -6,14 +6,14 @@
  * jobs and job control.
  */
 
-// StudentID: 9DigitStudentID
+// StudentID: 202201544
 
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
+#include <string.h>
 #include "tsh.h"
 
 static char **path_table;
@@ -40,9 +40,63 @@ static char **path_table;
  */
 int init_path(void) {
   /* Lab 1: Your code here */
+  char *env = getenv("PATH");
+  char *copy;
+  char *token;
+  int count = 0;
+  int i;
+
+  if (env == NULL){
+    path_table = malloc(sizeof(char *));
+    if(path_table == NULL) return -1;
+    path_table[0] = NULL;
+    return 0;
+  }
+
+  copy = malloc(strlen(env)+1);
+  if (copy == NULL) return -1;
+  strcpy(copy, env);
+
+  for (i = 0; copy[i] != '\0'; i++){
+    if (copy[i] == ':')
+        count++;
+  }
+  count++;
+
+  path_table = malloc((count+1) * sizeof(char *));
+  if (path_table == NULL){
+      free(copy);
+      return -1;
+  }
+
+  i = 0;
+  token = strtok(copy, ":");
+  while(token !=NULL){
+    int len = strlen(token);
+  
+    while (len>1&& token[len - 1] == '/'){
+      token[len - 1] = '\0';
+      len--;
+    }
+
+    path_table[i] = malloc(strlen(token) + 1);
+    if (path_table[i] == NULL){
+        free(copy);
+        return -1;
+    }
+
+    strcpy(path_table[i], token);
+    i++;
+    token = strtok(NULL, ":");
+  }
+
+  path_table[i] = NULL;
+  free(copy);
 
   return 0;
 }
+
+
 
 /* Debug helper function that just prints
  * the path table out on file descriptor fd

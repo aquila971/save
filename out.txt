@@ -1,0 +1,16 @@
+Makefile
+builtin.c
+builtin.o
+jobs.c
+jobs.o
+out.txt
+parse.c
+parse.o
+parser_tester
+parser_tester.c
+term.c
+term.o
+test_env
+test_env.c
+tsh.c
+tsh.h
